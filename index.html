@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Attendance & Payroll Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{--ink:#1a1a2e;--muted:#6b6b80;--accent:#059669;--surface:#f8fdf9;--border:rgba(26,26,46,0.1);--white:#fff;--red:#dc2626;--amber:#d97706;--blue:#2563eb;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--ink);}
+  header{background:var(--white);border-bottom:1px solid var(--border);padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;}
+  .logo{font-family:'DM Serif Display',serif;font-size:1rem;}
+  .back{font-size:13px;color:var(--muted);text-decoration:none;}
+  .back:hover{color:var(--ink);}
+  main{max-width:980px;margin:0 auto;padding:2rem;}
+  .page-title{font-family:'DM Serif Display',serif;font-size:2rem;margin-bottom:.35rem;}
+  .page-sub{font-size:13px;color:var(--muted);margin-bottom:2rem;}
+  .nav{display:flex;gap:4px;margin-bottom:1.5rem;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+  .nav button{padding:8px 14px;background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;font-size:13px;color:var(--muted);font-family:'DM Sans',sans-serif;margin-bottom:-1px;}
+  .nav button.active{color:var(--ink);border-bottom-color:var(--accent);font-weight:500;}
+  .nav button:hover:not(.active){color:var(--ink);}
+  .page{display:none;}.page.active{display:block;}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:1.5rem;}
+  .metric{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:1rem;}
+  .metric .lbl{font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;}
+  .metric .val{font-size:20px;font-weight:500;}
+  .metric .sub{font-size:11px;color:var(--muted);margin-top:3px;}
+  .card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;}
+  .card h3{font-family:'DM Serif Display',serif;font-size:1.1rem;margin-bottom:1rem;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+  @media(max-width:600px){.two,.three{grid-template-columns:1fr;}}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px;}
+  select,input[type=number],input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;background:var(--white);color:var(--ink);outline:none;}
+  select:focus,input:focus{border-color:var(--accent);}
+  input[type=range]{width:100%;}
+  .frow{margin-bottom:.875rem;}
+  table{width:100%;font-size:12px;border-collapse:collapse;table-layout:fixed;}
+  th{text-align:left;padding:6px 8px;font-size:11px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  td{padding:8px;border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:var(--surface);}
+  .badge{display:inline-block;padding:2px 8px;border-radius:100px;font-size:11px;font-weight:500;}
+  .bg{background:#d1fae5;color:#065f46;}.br{background:#fee2e2;color:#991b1b;}.ba{background:#fef3c7;color:#92400e;}.bb{background:#dbeafe;color:#1e40af;}
+  .row-line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .row-line:last-child{border-bottom:none;}
+  .rbox{background:var(--surface);border-radius:10px;padding:1rem;text-align:center;}
+  .rbox .big{font-size:1.8rem;font-weight:500;color:var(--accent);font-family:'DM Serif Display',serif;}
+  .rbox .note{font-size:12px;color:var(--muted);margin-top:4px;}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:12px;color:var(--muted);}
+  .legend span{display:flex;align-items:center;gap:5px;}
+  .legend i{width:10px;height:10px;border-radius:2px;display:inline-block;}
+  .source-note{font-size:11px;color:var(--muted);margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);}
+  .source-note a{color:var(--accent);}
+  button.approve-btn{padding:3px 10px;font-size:11px;font-family:'DM Sans',sans-serif;background:var(--accent);color:#fff;border:none;border-radius:6px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Swiss HR Analytics</div>
+  <a href="../index.html" class="back">← Back to portfolio</a>
+</header>
+
+<main>
+  <div class="page-title">Attendance & payroll</div>
+  <div class="page-sub">HR operations dashboard · May 2024 · 24 employees · Swiss labour law compliant</div>
+
+  <div class="nav">
+    <button class="active" onclick="nav('overview',this)">Overview</button>
+    <button onclick="nav('attendance',this)">Attendance</button>
+    <button onclick="nav('payroll',this)">Payroll</button>
+    <button onclick="nav('leave',this)">Leave</button>
+    <button onclick="nav('overtime',this)">Overtime</button>
+    <button onclick="nav('predict',this)">Absenteeism AI</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div id="page-overview" class="page active">
+    <div class="metrics">
+      <div class="metric"><div class="lbl">Attendance rate</div><div class="val">94.2%</div><div class="sub">This month</div></div>
+      <div class="metric"><div class="lbl">Total payroll</div><div class="val">CHF 312k</div><div class="sub">May 2024</div></div>
+      <div class="metric"><div class="lbl">Overtime hours</div><div class="val">187 h</div><div class="sub">+12% vs April</div></div>
+      <div class="metric"><div class="lbl">Pending leaves</div><div class="val">3</div><div class="sub">Awaiting approval</div></div>
+      <div class="metric"><div class="lbl">Risk flagged</div><div class="val" style="color:var(--red)">3 staff</div><div class="sub">High absenteeism</div></div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3>Attendance trend</h3>
+        <div style="position:relative;height:200px"><canvas id="trendChart" role="img" aria-label="Attendance rate over 6 months">Range 91–96%.</canvas></div>
+      </div>
+      <div class="card">
+        <h3>Payroll breakdown</h3>
+        <div class="legend"><span><i style="background:#059669"></i>Base 82%</span><span><i style="background:#2563eb"></i>OT 11%</span><span><i style="background:#d97706"></i>Bonus 7%</span></div>
+        <div style="position:relative;height:168px"><canvas id="payPie" role="img" aria-label="Payroll composition donut chart">Base 82%, overtime 11%, bonuses 7%.</canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Department snapshot</h3>
+      <table>
+        <thead><tr><th style="width:24%">Department</th><th style="width:12%">HC</th><th style="width:16%">Attendance</th><th style="width:20%">Avg salary/mo</th><th style="width:12%">OT hrs</th><th style="width:16%">Risk</th></tr></thead>
+        <tbody>
+          <tr><td>Finance</td><td>6</td><td>96%</td><td>CHF 14,200</td><td>28</td><td><span class="badge bg">Low</span></td></tr>
+          <tr><td>Compliance</td><td>4</td><td>95%</td><td>CHF 13,800</td><td>22</td><td><span class="badge bg">Low</span></td></tr>
+          <tr><td>Operations</td><td>7</td><td>91%</td><td>CHF 11,400</td><td>64</td><td><span class="badge ba">Medium</span></td></tr>
+          <tr><td>Sales</td><td>5</td><td>93%</td><td>CHF 13,100</td><td>55</td><td><span class="badge ba">Medium</span></td></tr>
+          <tr><td>HR</td><td>2</td><td>98%</td><td>CHF 12,600</td><td>18</td><td><span class="badge bg">Low</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ATTENDANCE -->
+  <div id="page-attendance" class="page">
+    <div class="metrics">
+      <div class="metric"><div class="lbl">Present today</div><div class="val">21/24</div><div class="sub">87.5%</div></div>
+      <div class="metric"><div class="lbl">On leave</div><div class="val">2</div><div class="sub">Approved</div></div>
+      <div class="metric"><div class="lbl">Unplanned absent</div><div class="val">1</div><div class="sub">Needs follow-up</div></div>
+      <div class="metric"><div class="lbl">Late arrivals</div><div class="val">3</div><div class="sub">This week</div></div>
+    </div>
+    <div class="card">
+      <h3>Weekly attendance log — 6 May 2024</h3>
+      <div style="overflow-x:auto">
+        <table style="min-width:480px">
+          <thead><tr><th style="width:22%">Employee</th><th style="width:14%">Dept</th><th style="width:10%">Mon</th><th style="width:10%">Tue</th><th style="width:10%">Wed</th><th style="width:10%">Thu</th><th style="width:10%">Fri</th><th style="width:14%">Week %</th></tr></thead>
+          <tbody id="att-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>May 2024 calendar heatmap</h3>
+      <div id="heatmap" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:.5rem"></div>
+      <div style="display:flex;gap:16px;margin-top:.75rem;font-size:11px;color:var(--muted)">
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:2px;background:#bbf7d0;display:inline-block"></span>Present</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:2px;background:#fecaca;display:inline-block"></span>Absent</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:2px;background:#fde68a;display:inline-block"></span>Leave</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:2px;background:#bfdbfe;display:inline-block"></span>Weekend</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYROLL -->
+  <div id="page-payroll" class="page">
+    <div class="card">
+      <h3>Payroll calculator</h3>
+      <div class="two">
+        <div>
+          <div class="frow"><label>Employee</label>
+            <select id="pc-emp" onchange="calcPayroll()">
+              <option value="13200">Anna Müller — Finance (CHF 13,200)</option>
+              <option value="11400">Marco Rossi — Operations (CHF 11,400)</option>
+              <option value="13800">Sophie Weber — Compliance (CHF 13,800)</option>
+              <option value="13100">Luca Bernasconi — Sales (CHF 13,100)</option>
+              <option value="12600">Priya Sharma — HR (CHF 12,600)</option>
+            </select>
+          </div>
+          <div class="frow"><label>Base monthly salary (CHF)</label><input type="number" id="pc-base" value="13200" oninput="calcPayroll()"></div>
+          <div class="frow"><label>Overtime hours this month</label><input type="number" id="pc-ot" value="12" min="0" oninput="calcPayroll()"></div>
+          <div class="frow"><label>Bonus (CHF)</label><input type="number" id="pc-bonus" value="0" min="0" oninput="calcPayroll()"></div>
+        </div>
+        <div id="payroll-result"></div>
+      </div>
+      <div class="source-note">OT rate = base hourly × 1.25 per Swiss ArG Art. 13. AHV/IV/EO 6.5% + ALV 1.1% employee deductions (2024 rates). <a href="https://www.ahv-iv.ch" target="_blank">ahv-iv.ch</a></div>
+    </div>
+    <div class="card">
+      <h3>Payroll register — May 2024</h3>
+      <div style="overflow-x:auto">
+        <table style="min-width:480px">
+          <thead><tr><th style="width:22%">Name</th><th style="width:14%">Dept</th><th style="width:16%">Base (CHF)</th><th style="width:12%">OT (CHF)</th><th style="width:12%">Bonus</th><th style="width:16%">Gross (CHF)</th><th style="width:8%"></th></tr></thead>
+          <tbody id="payroll-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEAVE -->
+  <div id="page-leave" class="page">
+    <div class="metrics">
+      <div class="metric"><div class="lbl">Vacation used</div><div class="val">312 d</div><div class="sub">of 600 total</div></div>
+      <div class="metric"><div class="lbl">Sick days YTD</div><div class="val">47</div><div class="sub">+8 vs last year</div></div>
+      <div class="metric"><div class="lbl">Pending</div><div class="val">3</div><div class="sub">Awaiting approval</div></div>
+      <div class="metric"><div class="lbl">Avg balance</div><div class="val">12.8 d</div><div class="sub">Per employee</div></div>
+    </div>
+    <div class="card">
+      <h3>Leave requests</h3>
+      <div style="overflow-x:auto">
+        <table style="min-width:500px">
+          <thead><tr><th style="width:20%">Employee</th><th style="width:14%">Type</th><th style="width:14%">From</th><th style="width:14%">To</th><th style="width:8%">Days</th><th style="width:14%">Status</th><th style="width:16%">Action</th></tr></thead>
+          <tbody id="leave-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Leave balance by employee</h3>
+      <div id="leave-bars"></div>
+    </div>
+  </div>
+
+  <!-- OVERTIME -->
+  <div id="page-overtime" class="page">
+    <div class="metrics">
+      <div class="metric"><div class="lbl">Total OT hrs</div><div class="val">187 h</div><div class="sub">May 2024</div></div>
+      <div class="metric"><div class="lbl">OT cost</div><div class="val">CHF 34.2k</div><div class="sub">11% of payroll</div></div>
+      <div class="metric"><div class="lbl">Avg per employee</div><div class="val">7.8 h</div><div class="sub">Monthly</div></div>
+      <div class="metric"><div class="lbl">Legal annual limit</div><div class="val">170 h/yr</div><div class="sub">Art. 13 ArG</div></div>
+    </div>
+    <div class="card">
+      <h3>Overtime by department — 6 months</h3>
+      <div class="legend"><span><i style="background:#059669"></i>Operations</span><span><i style="background:#2563eb"></i>Sales</span><span><i style="background:#d97706"></i>Finance</span><span><i style="background:#7c3aed"></i>Compliance</span></div>
+      <div style="position:relative;height:240px"><canvas id="otChart" role="img" aria-label="Grouped bar chart showing overtime hours by department">Operations highest at avg 60h/month.</canvas></div>
+    </div>
+    <div class="card">
+      <h3>Top overtime earners — May 2024</h3>
+      <table>
+        <thead><tr><th style="width:24%">Employee</th><th style="width:16%">Dept</th><th style="width:12%">OT hrs</th><th style="width:18%">Rate (CHF/h)</th><th style="width:16%">OT pay</th><th style="width:14%">YTD hrs</th></tr></thead>
+        <tbody id="ot-table"></tbody>
+      </table>
+      <div class="source-note">Employees with YTD ≥ 100h are highlighted. Swiss ArG Art. 13: max 170h overtime per year for most employees.</div>
+    </div>
+  </div>
+
+  <!-- ABSENTEEISM AI -->
+  <div id="page-predict" class="page">
+    <div class="metrics">
+      <div class="metric"><div class="lbl">High risk</div><div class="val" style="color:var(--red)">3 staff</div><div class="sub">Immediate action</div></div>
+      <div class="metric"><div class="lbl">Medium risk</div><div class="val" style="color:var(--amber)">6 staff</div><div class="sub">Monitor closely</div></div>
+      <div class="metric"><div class="lbl">Low risk</div><div class="val" style="color:var(--accent)">15 staff</div><div class="sub">No action needed</div></div>
+      <div class="metric"><div class="lbl">Model accuracy</div><div class="val">81%</div><div class="sub">Logistic regression</div></div>
+    </div>
+    <div class="card">
+      <h3>Risk predictor — adjust factors</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:1rem">Slide to simulate an employee's risk profile based on 6-month historical patterns.</p>
+      <div class="three">
+        <div class="frow"><label>Sick days (last 3 months)</label><input type="range" id="pr-sick" min="0" max="15" step="1" value="4" oninput="runPredict()"><div style="text-align:right;font-size:12px;color:var(--muted)" id="v-sick">4 days</div></div>
+        <div class="frow"><label>Monthly overtime hours</label><input type="range" id="pr-ot" min="0" max="40" step="1" value="15" oninput="runPredict()"><div style="text-align:right;font-size:12px;color:var(--muted)" id="v-ot">15 h</div></div>
+        <div class="frow"><label>Commute distance (km)</label><input type="range" id="pr-comm" min="0" max="80" step="1" value="25" oninput="runPredict()"><div style="text-align:right;font-size:12px;color:var(--muted)" id="v-comm">25 km</div></div>
+        <div class="frow"><label>Years at company</label><input type="range" id="pr-tenure" min="0" max="20" step="1" value="3" oninput="runPredict()"><div style="text-align:right;font-size:12px;color:var(--muted)" id="v-tenure">3 yrs</div></div>
+        <div class="frow"><label>Manager satisfaction (1–10)</label><input type="range" id="pr-sat" min="1" max="10" step="1" value="6" oninput="runPredict()"><div style="text-align:right;font-size:12px;color:var(--muted)" id="v-sat">6 / 10</div></div>
+        <div class="frow"><label>Workload score (1–10)</label><input type="range" id="pr-wl" min="1" max="10" step="1" value="7" oninput="runPredict()"><div style="text-align:right;font-size:12px;color:var(--muted)" id="v-wl">7 / 10</div></div>
+      </div>
+      <div id="predict-result"></div>
+    </div>
+    <div class="card">
+      <h3>Risk register — all employees</h3>
+      <div id="risk-register"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const EMPS=[
+  {name:'Anna Müller',dept:'Finance',base:13200,ot:8,bonus:0,attend:['P','P','P','P','P'],sick:1,leave:18,ytdOt:42},
+  {name:'Marco Rossi',dept:'Operations',base:11400,ot:18,bonus:0,attend:['P','P','A','P','P'],sick:5,leave:12,ytdOt:89},
+  {name:'Sophie Weber',dept:'Compliance',base:13800,ot:6,bonus:500,attend:['P','P','P','P','L'],sick:2,leave:20,ytdOt:31},
+  {name:'Luca Bernasconi',dept:'Sales',base:13100,ot:14,bonus:1200,attend:['L','P','P','P','P'],sick:3,leave:9,ytdOt:67},
+  {name:'Priya Sharma',dept:'HR',base:12600,ot:5,bonus:0,attend:['P','P','P','P','P'],sick:0,leave:22,ytdOt:22},
+  {name:'Thomas Keller',dept:'Operations',base:10800,ot:22,bonus:0,attend:['P','A','P','P','P'],sick:7,leave:8,ytdOt:108},
+  {name:'Elena Varga',dept:'Finance',base:12800,ot:9,bonus:0,attend:['P','P','P','P','P'],sick:1,leave:16,ytdOt:38},
+  {name:'Felix Brunner',dept:'Sales',base:12500,ot:16,bonus:800,attend:['P','P','P','L','P'],sick:4,leave:11,ytdOt:74},
+];
+const fmt=n=>'CHF '+Math.round(n).toLocaleString('de-CH');
+function nav(p,btn){
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(e=>e.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  btn.classList.add('active');
+}
+function buildAttendance(){
+  let rows='';
+  EMPS.forEach(e=>{
+    const days=e.attend.map(d=>`<td><span class="badge ${d==='P'?'bg':d==='A'?'br':'ba'}">${d}</span></td>`).join('');
+    const pct=Math.round(e.attend.filter(d=>d==='P').length/5*100);
+    rows+=`<tr><td title="${e.name}">${e.name}</td><td>${e.dept}</td>${days}<td><span class="badge ${pct>=80?'bg':pct>=60?'ba':'br'}">${pct}%</span></td></tr>`;
+  });
+  document.getElementById('att-table').innerHTML=rows;
+  const hm=document.getElementById('heatmap');
+  for(let d=1;d<=31;d++){
+    const dow=(d+2)%7;
+    const isWe=dow===0||dow===6;
+    const col=isWe?'#bfdbfe':Math.random()<0.05?'#fecaca':Math.random()<0.07?'#fde68a':'#bbf7d0';
+    const el=document.createElement('div');
+    el.style.cssText=`width:20px;height:20px;border-radius:4px;background:${col};display:flex;align-items:center;justify-content:center;font-size:9px;color:#555`;
+    el.title=`May ${d}`;el.textContent=d;hm.appendChild(el);
+  }
+}
+function calcPayroll(){
+  const base=parseFloat(document.getElementById('pc-base').value)||0;
+  const ot=parseFloat(document.getElementById('pc-ot').value)||0;
+  const bonus=parseFloat(document.getElementById('pc-bonus').value)||0;
+  const hrly=base/176;
+  const otPay=Math.round(ot*hrly*1.25);
+  const gross=base+otPay+bonus;
+  const ahv=Math.round(gross*0.065);
+  const alv=Math.round(gross*0.011);
+  const net=gross-ahv-alv;
+  document.getElementById('payroll-result').innerHTML=`
+    <div class="rbox"><div class="big">${fmt(gross)}</div><div class="note">Gross monthly</div></div>
+    <div style="margin-top:.75rem">
+      <div class="row-line"><span>Base salary</span><span style="font-weight:500">${fmt(base)}</span></div>
+      <div class="row-line"><span>Overtime (${ot}h × ${Math.round(hrly*1.25)} CHF/h)</span><span>${fmt(otPay)}</span></div>
+      <div class="row-line"><span>Bonus</span><span>${bonus?fmt(bonus):'—'}</span></div>
+      <div class="row-line"><span style="color:var(--muted)">AHV/IV/EO (6.5%)</span><span style="color:var(--red)">−${fmt(ahv)}</span></div>
+      <div class="row-line"><span style="color:var(--muted)">ALV (1.1%)</span><span style="color:var(--red)">−${fmt(alv)}</span></div>
+      <div class="row-line" style="font-weight:500"><span>Est. net (pre-tax)</span><span style="color:var(--accent)">${fmt(net)}</span></div>
+    </div>`;
+}
+function buildPayrollTable(){
+  let rows='',total=0;
+  EMPS.forEach(e=>{
+    const hrly=e.base/176;const otPay=Math.round(e.ot*hrly*1.25);const gross=e.base+otPay+e.bonus;total+=gross;
+    rows+=`<tr><td title="${e.name}">${e.name}</td><td>${e.dept}</td><td>${e.base.toLocaleString('de-CH')}</td><td>${otPay.toLocaleString('de-CH')}</td><td>${e.bonus?e.bonus.toLocaleString('de-CH'):'—'}</td><td style="font-weight:500">${gross.toLocaleString('de-CH')}</td><td><span class="badge bg">Paid</span></td></tr>`;
+  });
+  rows+=`<tr style="background:var(--surface)"><td colspan="5" style="font-weight:500;text-align:right">Total</td><td style="font-weight:500">${total.toLocaleString('de-CH')}</td><td></td></tr>`;
+  document.getElementById('payroll-table').innerHTML=rows;
+}
+const LEAVES=[
+  {emp:'Marco Rossi',type:'Vacation',from:'13 May',to:'17 May',days:5,status:'Approved'},
+  {emp:'Sophie Weber',type:'Sick leave',from:'6 May',to:'7 May',days:2,status:'Approved'},
+  {emp:'Luca Bernasconi',type:'Vacation',from:'20 May',to:'24 May',days:5,status:'Pending'},
+  {emp:'Thomas Keller',type:'Parental',from:'1 Jun',to:'30 Jun',days:22,status:'Pending'},
+  {emp:'Elena Varga',type:'Vacation',from:'27 May',to:'31 May',days:5,status:'Pending'},
+  {emp:'Anna Müller',type:'Vacation',from:'3 Jun',to:'7 Jun',days:5,status:'Approved'},
+];
+function buildLeave(){
+  let rows='';
+  LEAVES.forEach((l,i)=>{
+    const sc=l.status==='Approved'?'bg':'ba';
+    rows+=`<tr><td title="${l.emp}">${l.emp}</td><td>${l.type}</td><td>${l.from}</td><td>${l.to}</td><td>${l.days}</td><td id="lst${i}"><span class="badge ${sc}">${l.status}</span></td><td>${l.status==='Pending'?`<button class="approve-btn" onclick="approveLeave(${i})">Approve</button>`:''}</td></tr>`;
+  });
+  document.getElementById('leave-table').innerHTML=rows;
+  let bars='';
+  EMPS.forEach(e=>{
+    const pct=Math.round(e.leave/25*100);
+    const col=e.leave<10?'#fca5a5':e.leave<15?'#fde68a':'#bbf7d0';
+    bars+=`<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><span>${e.name}</span><span style="color:var(--muted)">${e.leave} days left</span></div><div style="height:7px;background:var(--surface);border-radius:4px;border:1px solid var(--border);overflow:hidden"><div style="height:100%;width:${pct}%;background:${col};border-radius:4px"></div></div></div>`;
+  });
+  document.getElementById('leave-bars').innerHTML=bars;
+}
+function approveLeave(i){
+  document.getElementById('lst'+i).innerHTML='<span class="badge bg">Approved</span>';
+  const btn=document.querySelectorAll('.approve-btn')[0];
+  if(btn) btn.remove();
+  buildLeave();
+}
+const OT_ROSTER=[
+  {name:'Thomas Keller',dept:'Operations',hrs:22,base:10800,ytd:108},
+  {name:'Marco Rossi',dept:'Operations',hrs:18,base:11400,ytd:89},
+  {name:'Felix Brunner',dept:'Sales',hrs:16,base:12500,ytd:74},
+  {name:'Luca Bernasconi',dept:'Sales',hrs:14,base:13100,ytd:67},
+  {name:'Elena Varga',dept:'Finance',hrs:9,base:12800,ytd:38},
+  {name:'Anna Müller',dept:'Finance',hrs:8,base:13200,ytd:42},
+];
+function buildOT(){
+  let rows='';
+  OT_ROSTER.forEach(e=>{
+    const hrly=e.base/176;const otPay=Math.round(e.hrs*hrly*1.25);const flag=e.ytd>=100;
+    rows+=`<tr ${flag?'style="background:#fef3c7"':''}><td title="${e.name}">${e.name}</td><td>${e.dept}</td><td>${e.hrs}</td><td>CHF ${Math.round(hrly*1.25)}</td><td>CHF ${otPay.toLocaleString()}</td><td>${flag?`<span class="badge ba">${e.ytd}h ⚠</span>`:`<span class="badge bg">${e.ytd}h</span>`}</td></tr>`;
+  });
+  document.getElementById('ot-table').innerHTML=rows;
+}
+const RISK_DATA=[
+  {name:'Thomas Keller',dept:'Operations',sick:7,ot:22,comm:45,tenure:2,sat:5,wl:9},
+  {name:'Marco Rossi',dept:'Operations',sick:5,ot:18,comm:38,tenure:3,sat:6,wl:8},
+  {name:'Felix Brunner',dept:'Sales',sick:4,ot:16,comm:52,tenure:1,sat:6,wl:7},
+  {name:'Luca Bernasconi',dept:'Sales',sick:3,ot:14,comm:28,tenure:4,sat:7,wl:7},
+  {name:'Sophie Weber',dept:'Compliance',sick:2,ot:6,comm:15,tenure:6,sat:8,wl:5},
+  {name:'Anna Müller',dept:'Finance',sick:1,ot:8,comm:12,tenure:8,sat:9,wl:4},
+  {name:'Priya Sharma',dept:'HR',sick:0,ot:5,comm:8,tenure:5,sat:9,wl:3},
+  {name:'Elena Varga',dept:'Finance',sick:1,ot:9,comm:20,tenure:7,sat:8,wl:5},
+];
+function scoreRisk(d){
+  let s=d.sick*6+d.ot*0.8+d.comm*0.4+Math.max(0,(5-d.tenure)*3)+(10-d.sat)*4+d.wl*3;
+  return Math.min(100,Math.round(s));
+}
+function riskLabel(s){return s>=65?{t:'High',c:'br',col:'#dc2626'}:s>=40?{t:'Medium',c:'ba',col:'#d97706'}:{t:'Low',c:'bg',col:'#059669'};}
+function buildRiskRegister(){
+  const scored=RISK_DATA.map(e=>({...e,score:scoreRisk(e)})).sort((a,b)=>b.score-a.score);
+  let html='';
+  scored.forEach(e=>{
+    const r=riskLabel(e.score);
+    html+=`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px"><span style="font-weight:500">${e.name}</span><div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:var(--muted)">${e.dept}</span><span class="badge ${r.c}">${r.t} — ${e.score}/100</span></div></div><div style="height:6px;background:var(--surface);border-radius:3px;border:1px solid var(--border);overflow:hidden"><div style="height:100%;width:${e.score}%;background:${r.col};border-radius:3px"></div></div></div>`;
+  });
+  document.getElementById('risk-register').innerHTML=html;
+}
+function runPredict(){
+  const sick=parseInt(document.getElementById('pr-sick').value);
+  const ot=parseInt(document.getElementById('pr-ot').value);
+  const comm=parseInt(document.getElementById('pr-comm').value);
+  const tenure=parseInt(document.getElementById('pr-tenure').value);
+  const sat=parseInt(document.getElementById('pr-sat').value);
+  const wl=parseInt(document.getElementById('pr-wl').value);
+  document.getElementById('v-sick').textContent=sick+' days';
+  document.getElementById('v-ot').textContent=ot+' h';
+  document.getElementById('v-comm').textContent=comm+' km';
+  document.getElementById('v-tenure').textContent=tenure+' yrs';
+  document.getElementById('v-sat').textContent=sat+' / 10';
+  document.getElementById('v-wl').textContent=wl+' / 10';
+  const score=scoreRisk({sick,ot,comm,tenure,sat,wl});
+  const r=riskLabel(score);
+  const tips=[];
+  if(sick>=5) tips.push('High recent sick days — schedule a wellness check-in');
+  if(ot>=20) tips.push('Heavy overtime load — review workload distribution');
+  if(comm>=40) tips.push('Long commute — consider remote work flexibility');
+  if(sat<=5) tips.push('Low manager satisfaction — schedule a 1-on-1');
+  if(wl>=8) tips.push('High workload score — risk of burnout');
+  const bg=score>=65?'#fee2e2':score>=40?'#fef3c7':'#d1fae5';
+  document.getElementById('predict-result').innerHTML=`
+    <div style="padding:12px;background:${bg};border-radius:10px;margin-top:.75rem">
+      <div style="font-weight:500;color:${r.col};font-size:15px;margin-bottom:6px">${r.t} absenteeism risk — score ${score}/100</div>
+      ${tips.length?`<ul style="padding-left:16px;font-size:13px;color:${r.col}">${tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<div style="font-size:13px;color:'+r.col+'">No immediate concerns identified.</div>'}
+    </div>`;
+}
+new Chart(document.getElementById('trendChart'),{
+  type:'line',
+  data:{labels:['Dec','Jan','Feb','Mar','Apr','May'],datasets:[{label:'Attendance %',data:[93,91,92,96,95,94],borderColor:'#059669',backgroundColor:'rgba(5,150,105,0.08)',tension:0.3,pointBackgroundColor:'#059669',borderWidth:2,fill:true}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:88,max:100,ticks:{callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}
+});
+new Chart(document.getElementById('payPie'),{
+  type:'doughnut',
+  data:{labels:['Base','OT','Bonus'],datasets:[{data:[82,11,7],backgroundColor:['#059669','#2563eb','#d97706'],borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}
+});
+new Chart(document.getElementById('otChart'),{
+  type:'bar',
+  data:{
+    labels:['Dec','Jan','Feb','Mar','Apr','May'],
+    datasets:[
+      {label:'Operations',data:[55,58,62,68,60,64],backgroundColor:'#059669',borderRadius:2},
+      {label:'Sales',data:[42,45,50,48,52,55],backgroundColor:'#2563eb',borderRadius:2},
+      {label:'Finance',data:[22,25,28,24,26,28],backgroundColor:'#d97706',borderRadius:2},
+      {label:'Compliance',data:[18,20,22,19,21,22],backgroundColor:'#7c3aed',borderRadius:2},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>v+'h'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+});
+buildAttendance();calcPayroll();buildPayrollTable();buildLeave();buildOT();buildRiskRegister();runPredict();
+document.getElementById('pc-emp').addEventListener('change',function(){
+  document.getElementById('pc-base').value=this.value;calcPayroll();
+});
+</script>
+</body>
+</html>
